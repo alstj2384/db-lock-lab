@@ -30,6 +30,10 @@ tasks.register('enroll', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'lab.LabApplication'
     args providers.gradleProperty('student').getOrElse('')
+    if (providers.gradleProperty('failBeforeInsert').isPresent()) {
+        systemProperty 'lab.fail-before-insert', 'true'
+        systemProperty 'logging.level.org.springframework.orm.jpa.JpaTransactionManager', 'DEBUG'
+    }
 }
 
 tasks.register('resetLab', Exec) {
