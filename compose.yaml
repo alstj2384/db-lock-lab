@@ -1,0 +1,21 @@
+name: db-lock-lab
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: lock_lab
+      MYSQL_USER: lab
+      MYSQL_PASSWORD: lab
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u$$MYSQL_USER $$MYSQL_DATABASE -e 'SELECT id FROM course LIMIT 1'"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+volumes:
+  mysql-data:

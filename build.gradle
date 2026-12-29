@@ -1,0 +1,40 @@
+plugins {
+    id 'java'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation platform('org.springframework.boot:spring-boot-dependencies:3.5.13')
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    runtimeOnly 'com.mysql:mysql-connector-j'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+tasks.register('enroll', JavaExec) {
+    group = 'lab'
+    description = '강좌 1에 한 명 신청. 예) ./gradlew enroll -Pstudent=101'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'lab.LabApplication'
+    args providers.gradleProperty('student').getOrElse('')
+}
+
+tasks.register('resetLab', Exec) {
+    group = 'lab'
+    description = '실습용 MySQL의 신청 내역을 지우고 학생 둘과 강좌 한 개를 준비한다.'
+    commandLine 'docker', 'compose', 'exec', '-T', 'mysql', 'sh', '-c',
+        'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u"$MYSQL_USER" "$MYSQL_DATABASE" < /docker-entrypoint-initdb.d/02-reset.sql'
+}
