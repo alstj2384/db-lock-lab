@@ -73,3 +73,20 @@ tasks.register('lockSeat', Test) {
         exceptionFormat = 'full'
     }
 }
+
+tasks.register('compareRows', Test) {
+    group = 'lab'
+    description = '04 · A 커밋 전 B의 SQL 관찰. -Ptarget=student 또는 -Ptarget=course, -PcourseB=1 또는 2'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching 'lab.CompareRowsTest' }
+    systemProperty 'lab.compareRows', 'true'
+    systemProperty 'lab.target', providers.gradleProperty('target').getOrElse('student')
+    systemProperty 'lab.courseB', providers.gradleProperty('courseB').getOrElse('1')
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+}
