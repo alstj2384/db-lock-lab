@@ -106,3 +106,18 @@ tasks.register('creditLimit', Test) {
         exceptionFormat = 'full'
     }
 }
+
+tasks.register('lockOrder', Test) {
+    group = 'lab'
+    description = '06 · 같은 학생과 강좌를 잠그는 두 요청을 관찰한다. 신청 데이터는 변경하지 않는다.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching 'lab.LockOrderTest' }
+    systemProperty 'lab.lockOrder', 'true'
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+}
