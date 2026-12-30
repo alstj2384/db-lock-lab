@@ -19,7 +19,7 @@ public class EnrollmentService {
 
     @Transactional
     public boolean enroll(long courseId, long studentId) {
-        Course course = courses.findById(courseId).orElseThrow(() -> new IllegalArgumentException("강의가 존재하지 않습니다."));
+        Course course = courses.findForEnrollmentById(courseId).orElseThrow(() -> new IllegalArgumentException("강의가 존재하지 않습니다."));
 
         int remain = course.getRemaining();
         if(remain == 0){

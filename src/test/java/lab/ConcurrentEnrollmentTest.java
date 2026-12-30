@@ -1,6 +1,7 @@
 package lab;
 
-import org.aspectj.lang.annotation.AfterReturning;
+import org.aspectj.lang.annotation.Around;
+import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Aspect;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -83,15 +84,18 @@ class ConcurrentEnrollmentTest {
         private final CyclicBarrier bothRead = new CyclicBarrier(2);
         private final Set<Long> connections = ConcurrentHashMap.newKeySet();
 
-        @AfterReturning(pointcut = "execution(* org.springframework.data.repository.CrudRepository+.findById(..))",
-                        returning = "result", argNames = "result")
-        public void waitForBoth(Optional<?> result) throws Exception {
-            Course course = (Course) result.orElseThrow();
+        // 03에서 신청용 조회에 락을 붙여도 02는 기존 일반 조회로 재현한다.
+        @Around("execution(* lab.CourseRepository.findForEnrollmentById(..))")
+        public Optional<Course> waitForBoth(ProceedingJoinPoint call) throws Exception {
+            var courses = (CourseRepository) call.getThis();
+            var result = courses.findById((Long) call.getArgs()[0]);
+            Course course = result.orElseThrow();
             long connection = db.queryForObject("select connection_id()", Long.class);
             connections.add(connection);
             System.out.printf("%s · 연결 %d · 최초 잔여석 %d%n",
                     Thread.currentThread().getName(), connection, course.getRemaining());
             bothRead.await(10, TimeUnit.SECONDS);
+            return result;
         }
     }
 }

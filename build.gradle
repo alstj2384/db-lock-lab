@@ -57,3 +57,19 @@ tasks.register('race', Test) {
         exceptionFormat = 'full'
     }
 }
+
+tasks.register('lockSeat', Test) {
+    group = 'lab'
+    description = '03 · 강좌 1에서 A가 조회한 뒤 B의 SQL을 관찰한다. -ProllbackA로 A를 롤백한다.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching 'lab.LockSeatTest' }
+    systemProperty 'lab.lockSeat', 'true'
+    systemProperty 'lab.rollbackA', providers.gradleProperty('rollbackA').isPresent()
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+}
