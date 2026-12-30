@@ -90,3 +90,19 @@ tasks.register('compareRows', Test) {
         exceptionFormat = 'full'
     }
 }
+
+tasks.register('creditLimit', Test) {
+    group = 'lab'
+    description = '05 · 학생 101이 두 강좌에 신청한다. -PsameCourse로 두 학생이 강좌 1에 신청한다.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching 'lab.CreditLimitTest' }
+    systemProperty 'lab.creditLimit', 'true'
+    systemProperty 'lab.sameCourse', providers.gradleProperty('sameCourse').isPresent()
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+}
