@@ -30,8 +30,8 @@ class LockOrderTest {
 
     // TODO 06 · 먼저 그대로 실행한다. 두 번째 실험에서는 B의 두 줄 순서만 바꾼다.
     private void requestB() {
-        lockStudent();
         lockCourse();
+        lockStudent();
     }
 
     private void lockCourse() {
