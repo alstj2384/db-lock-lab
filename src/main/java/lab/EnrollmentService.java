@@ -27,8 +27,6 @@ public class EnrollmentService {
         }
 
         course.setRemaining(remain -1);
-
-        // TODO 01. 신청 저장 전에 잔여석 UPDATE를 DB에 보내자. 트랜잭션은 그대로 유지한다.
         courses.flush();
 
         if (failBeforeInsert) {
