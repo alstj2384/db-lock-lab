@@ -155,3 +155,19 @@ tasks.register('retrySeat', Test) {
         exceptionFormat = 'full'
     }
 }
+
+tasks.register('popularSeat', Test) {
+    group = 'lab'
+    description = '09 · 10자리, 20명. 기본은 조건부 UPDATE 한 번, -Pcompare는 세 방식 반복 비교.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching 'optimistic.PopularSeatTest' }
+    systemProperty 'lab.popularSeat', 'true'
+    systemProperty 'lab.compare', providers.gradleProperty('compare').isPresent()
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+}
