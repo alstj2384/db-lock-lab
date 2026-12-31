@@ -197,3 +197,12 @@ tasks.register('redisSeat', JavaExec) {
     args 'true', 'false', 'redis', providers.gradleProperty('courseB').getOrElse('1'),
          providers.gradleProperty('noLock').isPresent().toString()
 }
+
+tasks.register('leaseSeat', JavaExec) {
+    group = 'lab'
+    description = '12 · Redis 만료와 커밋 전 해제(-PearlyUnlock)를 각각 관찰한다. -Pconditional로 DB 차감 변경.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'twoservers.LeaseExperiment'
+    args providers.gradleProperty('conditional').isPresent().toString(),
+         providers.gradleProperty('earlyUnlock').isPresent().toString()
+}
