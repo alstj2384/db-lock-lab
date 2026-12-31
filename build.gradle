@@ -136,3 +136,20 @@ tasks.register('optimisticSeat', Test) {
         exceptionFormat = 'full'
     }
 }
+
+tasks.register('retrySeat', Test) {
+    group = 'lab'
+    description = '08 · 강좌 8에서 재시도를 실험한다. -Pbaseline은 한 번만 시도하고 -Pseats=1은 한 자리로 시작한다.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching 'optimistic.RetrySeatTest.compareRequests' }
+    systemProperty 'lab.retrySeat', 'true'
+    systemProperty 'lab.seats', providers.gradleProperty('seats').getOrElse('2')
+    systemProperty 'lab.baseline', (providers.gradleProperty('baseline').isPresent()).toString()
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+}

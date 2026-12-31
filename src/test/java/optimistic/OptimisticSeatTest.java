@@ -24,12 +24,12 @@ interface Enrollments extends JpaRepository<Enrollment, Long> {}
 
 @EnabledIfSystemProperty(named = "lab.optimisticSeat", matches = "true")
 @SpringBootTest(classes = OptimisticSeatTest.Config.class, properties = {
-        "spring.sql.init.mode=always", "spring.sql.init.schema-locations=classpath:seat07.sql",
+        "spring.sql.init.mode=always", "spring.sql.init.schema-locations=classpath:seat-schema.sql,classpath:seat07.sql",
         "spring.jpa.show-sql=false", "logging.level.org.hibernate.SQL=DEBUG",
         "logging.pattern.console=[%thread] %msg%n"
 })
 class OptimisticSeatTest {
-    // 이 테스트에서만 optimistic 패키지를 사용한다.
+    // 07과 08의 실습용 설정이다.
     @Configuration
     @EnableAutoConfiguration
     static class Config {}
