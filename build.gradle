@@ -121,3 +121,18 @@ tasks.register('lockOrder', Test) {
         exceptionFormat = 'full'
     }
 }
+
+tasks.register('optimisticSeat', Test) {
+    group = 'lab'
+    description = '07 · 매 실행마다 *_07 테이블만 초기화하고 마지막 한 자리에 두 학생이 신청한다.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching 'optimistic.OptimisticSeatTest' }
+    systemProperty 'lab.optimisticSeat', 'true'
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+}
