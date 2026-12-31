@@ -171,3 +171,12 @@ tasks.register('popularSeat', Test) {
         exceptionFormat = 'full'
     }
 }
+
+tasks.register('twoServers', JavaExec) {
+    group = 'lab'
+    description = '10 · 한 자리, 두 JVM, 한 DB. -Psplit으로 두 번째 요청만 서버 B로 보낸다.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'twoservers.TwoServers'
+    args providers.gradleProperty('split').isPresent().toString(),
+         providers.gradleProperty('dbLock').isPresent().toString()
+}

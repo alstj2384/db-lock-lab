@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS course_10 (
+    id BIGINT PRIMARY KEY,
+    remaining INT NOT NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS enrollment_10 (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    course_id BIGINT NOT NULL,
+    student_id BIGINT NOT NULL,
+    FOREIGN KEY (course_id) REFERENCES course_10(id)
+) ENGINE=InnoDB;
