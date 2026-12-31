@@ -17,6 +17,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     runtimeOnly 'com.mysql:mysql-connector-j'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.redisson:redisson:3.52.0'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
@@ -179,4 +180,20 @@ tasks.register('twoServers', JavaExec) {
     mainClass = 'twoservers.TwoServers'
     args providers.gradleProperty('split').isPresent().toString(),
          providers.gradleProperty('dbLock').isPresent().toString()
+}
+
+tasks.register('redisKeys', JavaExec) {
+    group = 'lab'
+    description = '11 · 세 요청의 잠금 키만 확인한다. Redis와 MySQL에 접속하지 않는다.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'redislock.KeyPreview'
+}
+
+tasks.register('redisSeat', JavaExec) {
+    group = 'lab'
+    description = '11 · 두 JVM에서 신청한다. -PcourseB=2로 강좌 변경, -PnoLock으로 잠금 제외.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'twoservers.TwoServers'
+    args 'true', 'false', 'redis', providers.gradleProperty('courseB').getOrElse('1'),
+         providers.gradleProperty('noLock').isPresent().toString()
 }

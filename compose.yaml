@@ -17,5 +17,15 @@ services:
       interval: 3s
       timeout: 3s
       retries: 25
+  redis:
+    image: redis:7.4-alpine
+    ports:
+      - "127.0.0.1:6381:6379"
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
 volumes:
   mysql-data:

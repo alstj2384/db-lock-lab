@@ -79,7 +79,7 @@ public class TwoServers {
         final CompletableFuture<Integer> port = new CompletableFuture<>();
 
         Node(String name, String[] args) throws IOException {
-            this(name, SeatServer.class,
+            this(name, args.length > 2 ? redislock.RedisSeatServer.class : SeatServer.class,
                     args.length > 2 ? new String[]{name, args[3], args[4]} : new String[]{args[1]});
         }
 
