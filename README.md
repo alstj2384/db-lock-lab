@@ -2,10 +2,9 @@
 
 마지막 한 자리에 두 명이 등록됐는데 잔여석은 0이었다. 수강 신청 예제에서 두 요청이 읽고 쓰는 순서를 고정하고, JPA와 MySQL, Redis로 같은 문제를 다시 실험했다.
 
-
 [실험별 예측과 관찰](learning/README.md) · [AI와 역할을 나눈 과정](learning/setup.md) · [커리큘럼](CURRICULUM.md) · [실습 진행 지침](AGENTS.md)
 
-AI가 두 요청을 멈추고 재개하는 코드를 준비했다. 나는 핵심 로직을 직접 작성하고, 예상과 다른 결과가 나오면 어떤 SQL과 데이터를 비교할지 정했다. 각 단계에 처음 세운 가설과 오류, 직접 확인한 결과, AI가 따로 검증한 결과를 남겼다. 이 과정에서 정리한 학습 방식은 [Learning Scaffold](https://github.com/alstj2384/learning-scaffold)에 있다.
+AI가 두 요청을 멈추고 재개하는 코드를 준비했다. 나는 핵심 로직을 직접 작성하고, 예상과 다른 결과가 나오면 어떤 SQL과 데이터를 비교할지 정했다. 예를 들어 [MySQL 연결 두 개로 UPDATE가 잡는 잠금을 확인했고](learning/04.md#q01), [한 학생이 두 강좌에 동시에 신청하면 학점 상한을 넘을 수 있다고 예상했다](learning/05.md#e01). 단계별 기록에서 내가 직접 확인한 결과와 AI가 따로 검증한 결과를 구분했다. 이 과정에서 정리한 학습 방식은 [Learning Scaffold](https://github.com/alstj2384/learning-scaffold)에 있다.
 
 ## 실험 기록과 구현 이력
 
@@ -29,7 +28,9 @@ AI가 두 요청을 멈추고 재개하는 코드를 준비했다. 나는 핵심
 
 [추가 실험 · 5,000명이 10석에 신청한 경우](learning/benchmarks/09-5000/README.md)에는 AI가 측정한 조건, 회차별 결과와 원자료를 따로 보관했다.
 
-**이력의 범위**　실습 후에 당시 코드와 기록을 바탕으로 단계별 커밋을 재구성했다. 실습 커밋의 작성 시각과 커밋 시각은 테스트 결과, Gradle 실행 로그, 소스 파일의 수정 시각을 기준으로 복원했다(KST). 00~09의 보존된 파일은 해당 커밋에서 원문 그대로 볼 수 있다. 사본이 없는 공통 코드와 실행 설정은 최종본에서 가져왔다. 06의 교착 상태는 실험 기록에 따라 B의 호출 순서를 복원했다. 10~12는 최종 코드를 실험별로 나눴다. 10의 일부 관찰은 보류 중이며 13은 계획 단계다.
+**이력의 범위**
+
+실습 후에 당시 코드와 기록을 바탕으로 단계별 커밋을 재구성했다. 실습 커밋의 작성 시각과 커밋 시각은 테스트 결과, Gradle 실행 로그, 소스 파일의 수정 시각을 기준으로 복원했다(KST). 00~09의 보존된 파일은 해당 커밋에서 원문 그대로 볼 수 있다. 사본이 없는 공통 코드와 실행 설정은 최종본에서 가져왔다. 06의 교착 상태는 실험 기록에 따라 B의 호출 순서를 복원했다. 10~12는 최종 코드를 실험별로 나눴다. 10의 일부 관찰은 보류 중이며 13은 계획 단계다.
 
 ## 실행 준비
 
@@ -43,7 +44,7 @@ docker compose up -d --wait mysql redis
 
 `test`는 실습 데이터가 읽히는지 확인한다. 각 동시성 실험은 표에 있는 명령으로 따로 실행한다. **00~05의 새 실험 전에는 이전 결과를 확인한 뒤 `./gradlew resetLab`으로 초기화한다.** 이 명령은 기존 신청 내역을 지운다. 순차 신청 두 건 사이에는 초기화하지 않는다. 07~12는 각 실험이 전용 데이터를 준비한다. 실험은 하나씩 실행한다.
 
-현재 코드는 실습을 마친 시점의 구현이다. 아래의 TODO는 실습 당시 직접 바꾼 곳을 가리킨다. `race`는 정원 위반을 드러내도록 의도적으로 검증에 실패하는 실험이다. Gradle 종료 상태와 별도로 [MySQL에서 최종 상태](#mysql에서-확인하기)를 확인한다.
+`main`에는 12단계까지 진행한 코드가 들어 있다. 아래의 TODO는 실습 당시 직접 바꾼 곳을 가리킨다. `race`는 정원 위반을 드러내도록 의도적으로 검증에 실패하는 실험이다. Gradle 종료 상태와 별도로 [MySQL에서 최종 상태](#mysql에서-확인하기)를 확인한다.
 
 ## 00 · 한 자리 남은 강좌에 순서대로 신청하기
 
@@ -88,15 +89,15 @@ SELECT course_id, student_id FROM enrollment WHERE course_id = 1 ORDER BY id;
 
 ## 01 · 자리 차감 직후 예외가 발생한다
 
-[EnrollmentService.enroll](src/main/java/lab/EnrollmentService.java#L31)의 `courses.flush()` 호출 유무를 바꾼다. 잔여석 변경을 신청 저장 전에 MySQL로 보내되 `@Transactional`은 유지한다. `-PfailBeforeInsert`를 붙이면 신청을 저장하기 직전 실험용 예외가 발생한다. [호출자](src/main/java/lab/LabApplication.java)가 이 예외를 처리하므로 Gradle의 성공 표시는 신청 결과를 알려 주지 않는다.
+[EnrollmentService.register](src/main/java/lab/EnrollmentService.java#L68)의 `courses.flush()` 호출 유무를 바꾼다. 잔여석 변경을 신청 저장 전에 MySQL로 보내되 `@Transactional`은 유지한다. `-PfailBeforeInsert`를 붙이면 신청을 저장하기 직전 실험용 예외가 발생한다. [호출자](src/main/java/lab/LabApplication.java)가 이 예외를 처리하므로 Gradle의 성공 표시는 신청 결과를 알려 주지 않는다.
 
 1. `./gradlew resetLab`으로 이전 실습의 신청 내역을 비우고 잔여석을 1로 복원한다. 아래 [MySQL 조회](#mysql에서-확인하기)로 시작 상태를 확인한다.
-2. TODO 작성 전과 후에 각각 `./gradlew enroll -Pstudent=101 -PfailBeforeInsert`를 실행한다. 잔여석 UPDATE, 트랜잭션 종료 로그, 신청 INSERT 유무를 살핀 뒤 매번 별도 MySQL 연결에서 같은 쿼리를 실행한다. UPDATE가 없다면 아직 이번 가설을 검증하지 못했다.
+2. `flush()`를 주석 처리했을 때와 복원했을 때 각각 `./gradlew enroll -Pstudent=101 -PfailBeforeInsert`를 실행한다. 잔여석 UPDATE, 트랜잭션 종료 로그, 신청 INSERT 유무를 살핀 뒤 매번 별도 MySQL 연결에서 같은 쿼리를 실행한다. UPDATE가 없다면 아직 이번 가설을 검증하지 못했다.
 3. 실패 결과를 확인하고 기록한 뒤 같은 초기 상태에서 `./gradlew enroll -Pstudent=101`로 성공 경로를 비교한다. 두 실행 사이에는 예외 옵션만 바꾼다.
 
 [01단계 가설과 관찰](learning/01.md)
 
-## 02 두 학생이 마지막 자리에 동시에 신청한다
+## 02 · 두 학생이 마지막 자리에 동시에 신청한다
 
 정원은 한 명이다. 101과 102는 각자 트랜잭션을 열고, 둘 다 강좌 1을 읽은 뒤 신청을 계속한다. 두 요청이 끝난 뒤 정원이 지켜졌는지 판정하는 게 목표다.
 
@@ -110,7 +111,7 @@ SELECT course_id, student_id FROM enrollment WHERE course_id = 1 ORDER BY id;
 
 ## 03 · 한 강좌의 마지막 자리를 보호한다
 
-[CourseRepository](src/main/java/lab/CourseRepository.java)의 신청용 조회에 TODO 03 한 줄을 작성한다. [신청 서비스](src/main/java/lab/EnrollmentService.java)는 이미 그 메서드를 호출한다. 목표는 A가 조회한 직후 B가 어느 SQL에서 대기하는지 찾고 A의 종료 방식에 따라 B의 조회값과 최종 명단을 비교하는 것이다.
+[CourseRepository](src/main/java/lab/CourseRepository.java)의 신청용 조회에 선언한 `@Lock`을 확인한다. [신청 서비스](src/main/java/lab/EnrollmentService.java)는 이미 그 메서드를 호출한다. 목표는 A가 조회한 직후 B가 어느 SQL에서 대기하는지 찾고 A의 종료 방식에 따라 B의 조회값과 최종 명단을 비교하는 것이다.
 
 1. [별도 MySQL 연결](#mysql에서-확인하기)에서 이전 실험의 잔여석과 명단을 먼저 확인한다. `./gradlew resetLab`은 이전 신청 내역을 지우고 한 자리를 복원한다.
 2. 초기화한 뒤 `./gradlew lockSeat`를 실행한다. A(101)가 강좌 1을 읽고 UPDATE 전에 멈춘다. 일반 SELECT 결과, B(102)의 실행 중인 SQL과 조회 반환값을 구분해 본다. 두 요청이 끝나면 별도 연결에서 잔여석과 명단을 조회한다.
@@ -174,18 +175,18 @@ A가 첫 잠금을 얻은 뒤 멈춘 동안 B가 어느 행을 잠갔는지 살�
 
 ## 10 · 서버 두 대가 한 DB를 사용한다
 
-[TODO 10](src/test/java/twoservers/SeatService.java#L23)을 작성한 뒤 `./gradlew twoServers`를 실행한다. 실행기가 두 서버를 서로 다른 JVM과 로컬 포트로 시작하고 끝나면 종료한다. 첫 실험은 두 학생 모두 A에 신청한다. `-Psplit`으로 두 번째 요청을 B에 보내고, `-Psplit -PdbLock`으로 같은 DB 행을 잠그는 조건과 비교한다.
+[TODO 10](src/test/java/twoservers/SeatService.java#L23)의 `synchronized` 범위를 확인한 뒤 `./gradlew twoServers`를 실행한다. 실행기가 두 서버를 서로 다른 JVM과 로컬 포트로 시작하고 끝나면 종료한다. 첫 실험은 두 학생 모두 A에 신청한다. `-Psplit`으로 두 번째 요청을 B에 보내고, `-Psplit -PdbLock`으로 같은 DB 행을 잠그는 조건과 비교한다.
 
 매번 `course_10`, `enrollment_10`의 강좌 1만 초기화한다. 다음 실행 전에 [학습 기록의 SQL](learning/10.md#이어서-할-일)로 결과를 확인한다. 별도의 resetLab 실행은 필요 없다. Gradle 성공은 관찰을 마쳤다는 뜻이다. 정원은 응답과 명단, 잔여석으로 판단한다.
 
 ## 11 · 두 서버에서 Redis로 신청을 조율한다
 
-먼저 [TODO 11-1](src/test/java/redislock/RedisEnrollment.java#L12)의 키를 정하고 `./gradlew redisKeys`로 비교한다. A는 학생 101의 강좌 1 신청을 받는다. B는 학생 102의 신청을 받으며 실험마다 강좌만 1 또는 2로 바뀐다. 미리보기는 Redis나 MySQL에 접속하지 않는다.
+먼저 [TODO 11-1](src/test/java/redislock/RedisEnrollment.java#L12)의 키를 확인하고 `./gradlew redisKeys`로 비교한다. A는 학생 101의 강좌 1 신청을 받는다. B는 학생 102의 신청을 받으며 실험마다 강좌만 1 또는 2로 바뀐다. 미리보기는 Redis나 MySQL에 접속하지 않는다.
 
 <details>
 <summary>키를 정한 뒤 실제 두 서버로 비교하기</summary>
 
-같은 파일의 TODO 11-2와 11-3까지 작성한 뒤 실행한다. `docker compose up -d --wait mysql redis`로 로컬 MySQL과 Redis를 준비한다. Redis 주소는 `127.0.0.1:6381`이다. 두 서버가 같은 Redis를 읽는지 점검한 뒤 신청을 시작한다.
+같은 파일의 TODO 11-2와 11-3에서 잠금 획득과 해제 조건을 확인한 뒤 실행한다. `docker compose up -d --wait mysql redis`로 로컬 MySQL과 Redis를 준비한다. Redis 주소는 `127.0.0.1:6381`이다. 두 서버가 같은 Redis를 읽는지 점검한 뒤 신청을 시작한다.
 
 | 실행 | B의 강좌 | 신청 시 Redis 잠금 |
 | --- | --- | --- |
@@ -209,7 +210,7 @@ SELECT course_id, student_id FROM enrollment_11 WHERE course_id IN (1,2) ORDER B
 강좌 1의 마지막 한 자리를 두고 A(101)와 B(102)가 서로 다른 JVM에서 신청한다. 두 요청이 같은 잔여석을 읽었는지, 마지막에 몇 명이 실제로 등록됐는지를 따로 살핀다. **매 실행 전에 `course_12`와 `enrollment_12`의 강좌 1만 초기화한다.** 동시에 여러 실험을 실행하지 않는다.
 
 1. MySQL과 Redis가 꺼져 있다면 `docker compose up -d --wait mysql redis`로 준비한다.
-2. TODO 12-1에서 재개 직후의 잠금 소유 상태와 엔티티의 잔여석을 확인한다. A가 잔여석을 읽고 멈춘 동안 잠금이 만료된다고 가정한다. B가 신청을 끝낸 직후와 A가 재개된 뒤의 응답, 잔여석, 신청 명단을 예상한다.
+2. TODO 12-1에서 최초 획득 결과 `acquired`와 엔티티의 잔여석을 확인한다. 재개 시점의 실제 소유 여부는 바로 앞 로그에서 비교한다. A가 잔여석을 읽고 멈춘 동안 잠금이 만료된다고 가정한다. B가 신청을 끝낸 직후와 A가 재개된 뒤의 응답, 잔여석, 신청 명단을 예상한다.
 3. `./gradlew -q leaseSeat`를 실행한다. A의 `tryLock(10, 3, TimeUnit.SECONDS)`에서 10초는 획득 대기 한도, 3초는 자동 연장 없이 잠금을 보유하는 시간이다. B는 같은 키의 남은 시간(TTL)이 양수에서 -2(키 없음)로 바뀐 뒤 신청한다.
 4. ①~⑥은 한 실행기가 두 서버의 응답을 확인한 순서다. 서버별 로그에서는 조회한 값, 재개 직후 소유 여부와 COMMIT을 찾아 대조한다. Gradle 성공은 실험이 끝났다는 뜻이다.
 5. 다음 실험 전에 별도 MySQL 연결에서 아래 두 결과를 확인한다.
