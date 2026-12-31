@@ -143,10 +143,12 @@ tasks.register('retrySeat', Test) {
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath
     useJUnitPlatform()
-    filter { includeTestsMatching 'optimistic.RetrySeatTest.compareRequests' }
+    def checkLimit = providers.gradleProperty('checkLimit').isPresent()
+    filter { includeTestsMatching(checkLimit ? 'optimistic.RetrySeatTest.repeatedConflicts' : 'optimistic.RetrySeatTest.compareRequests') }
+    systemProperty 'lab.checkLimit', checkLimit.toString()
     systemProperty 'lab.retrySeat', 'true'
     systemProperty 'lab.seats', providers.gradleProperty('seats').getOrElse('2')
-    systemProperty 'lab.baseline', (providers.gradleProperty('baseline').isPresent()).toString()
+    systemProperty 'lab.baseline', (!checkLimit && providers.gradleProperty('baseline').isPresent()).toString()
     outputs.upToDateWhen { false }
     testLogging {
         showStandardStreams = true

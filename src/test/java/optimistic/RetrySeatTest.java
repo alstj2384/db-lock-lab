@@ -27,16 +27,15 @@ class RetrySeatTest {
     // request.attempt() 한 번은 새 트랜잭션 하나다. 실패한 트랜잭션의 예외는 밖으로 전달된다.
     private boolean enrollWithRetry(Request request) {
         int retry = 0;
-        boolean result = false;
-        while(retry < 5) {
+        while(retry < 4) {
             try {
-                result = request.attempt();
-                break;
+                // 정상 응답이 수행되면(true or false) return한다.
+                return request.attempt();
             } catch (OptimisticLockingFailureException e) {
                 retry++;
             }
         }
-        return result;
+        throw new OptimisticLockingFailureException("충돌 발생");
     }
 
     @Autowired Courses courses;
@@ -109,6 +108,25 @@ class RetrySeatTest {
         private void log(String message) {
             System.out.printf("[%s] %d차 · %s%n", Thread.currentThread().getName(), attempts, message);
         }
+    }
+
+    // -PcheckLimit 전용. DB 갱신 없이 매 시도에서 버전 충돌이 난 상황을 재현한다.
+    @Test
+    @EnabledIfSystemProperty(named = "lab.checkLimit", matches = "true")
+    void repeatedConflicts() {
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        Request request = new Request(102) {
+            @Override boolean attempt() {
+                int number = calls.incrementAndGet();
+                if (number > 6) throw new AssertionError("최초 1회 + 재시도 5회 초과");
+                throw new OptimisticLockingFailureException("충돌 " + number);
+            }
+        };
+
+        String result = request.run();
+        System.out.printf("모의 충돌 · 총 %d회 시도 · 최종 응답 %s%n", calls.get(), result);
+        assertThat(result).as("충돌 한도 소진 시 응답").isEqualTo("버전 충돌");
+        assertThat(calls.get()).as("최초 1회 + 재시도 5회").isEqualTo(6);
     }
 
     @Test
